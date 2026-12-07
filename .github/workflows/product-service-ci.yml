@@ -1,0 +1,84 @@
+name: Product Service CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "bugfix/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Maven tests, PostgreSQL integration tests, Docker and Postman
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: fixforward_product_db
+          POSTGRES_USER: product_service_user
+          POSTGRES_PASSWORD: product_service_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U product_service_user -d fixforward_product_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/fixforward_product_db
+      DB_USERNAME: product_service_user
+      DB_PASSWORD: product_service_ci_password
+      JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run unit and PostgreSQL integration tests
+        run: ./mvnw --batch-mode --no-transfer-progress clean verify
+
+      - name: Build Docker image
+        run: docker build --tag fixforward-product-service:\${{ github.sha }} .
+
+      - name: Start Product Service for Postman tests
+        run: |
+          nohup java -jar target/fixforward-product-service-0.0.1-SNAPSHOT.jar > /tmp/product-service.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --silent --fail http://localhost:8082/actuator/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/product-service.log
+          exit 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Newman
+        run: npm install --global newman
+
+      - name: Run Product Service Postman collection
+        run: |
+          newman run postman/FixForward-Product-Service.postman_collection.json \
+            --environment postman/FixForward-Product-Service.postman_environment.json \
+            --env-var "baseUrl=http://localhost:8082" \
+            --env-var "jwtSecret=$JWT_SECRET" \
+            --reporters cli
