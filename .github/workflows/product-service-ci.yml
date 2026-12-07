@@ -56,6 +56,12 @@ jobs:
       - name: Build Docker image
         run: docker build --tag fixforward-product-service:${{ github.sha }} .
 
+      - name: Validate Docker Compose configuration
+        run: |
+          printf "DB_USERNAME=product_service_user\\nDB_PASSWORD=product_service_ci_password\\nDB_URL=jdbc:postgresql://localhost:5433/fixforward_product_db\\nJWT_SECRET=$JWT_SECRET\\n" > .env
+          docker compose config --quiet
+          rm .env
+
       - name: Start Product Service for Postman tests
         run: |
           nohup java -jar target/fixforward-product-service-0.0.1-SNAPSHOT.jar > /tmp/product-service.log 2>&1 &
