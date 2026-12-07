@@ -230,3 +230,36 @@ Before starting the Product Service container:
 ### Build the application JAR
 
 The current Docker workflow builds the application
+## 8. Automated testing and API verification (K2.14–K2.15)
+
+### Automated tests
+
+Run the full suite:
+
+```powershell
+.\mvnw.cmd --batch-mode clean verify
+```
+
+The suite includes Mockito-based service tests, MockMvc controller/security tests, and PostgreSQL Testcontainers integration tests. The database-backed tests execute Flyway migrations, validate Hibernate mappings, persist products and history references, verify owner-scoped queries, and check the unique serial-number constraint. Docker is required for Testcontainers.
+
+### Postman API tests
+
+Import `postman/FixForward-Product-Service.postman_collection.json` and `postman/FixForward-Product-Service.postman_environment.json`. Set `baseUrl` and set `jwtSecret` to the Base64-encoded HS256 secret configured as `JWT_SECRET`. The collection creates short-lived synthetic customer and provider JWTs in the Postman sandbox; no real customer token is needed. Use only a local/test database and synthetic data.
+
+Run the collection in order. Registration saves its returned product ID for subsequent retrieval, update, Passport and history requests. Coverage includes registration, duplicate serial rejection, validation, retrieval, update, Passport, history, unknown product, missing authentication, provider-role denial and cross-customer isolation.
+
+To run with Newman:
+
+```powershell
+npm install --global newman
+newman run postman/FixForward-Product-Service.postman_collection.json --environment postman/FixForward-Product-Service.postman_environment.json --env-var "jwtSecret=$env:JWT_SECRET"
+```
+
+### Docker and CI (K2.16)
+
+```powershell
+.\mvnw.cmd --batch-mode clean package
+docker build -t fixforward-product-service:local .
+```
+
+The `.github/workflows/product-service-ci.yml` workflow runs Maven verification (including PostgreSQL Testcontainers tests), builds the Docker image, starts the service against a PostgreSQL service container, and runs the Postman collection through Newman. It runs on pull requests to `main`, pushes to `main`, `feature/**` and `bugfix/**`, and manual dispatch. CI uses synthetic test credentials and builds, but does not publish, the Docker image.
