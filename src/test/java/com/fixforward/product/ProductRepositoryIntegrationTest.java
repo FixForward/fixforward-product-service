@@ -16,13 +16,12 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import com.fixforward.product.entity.Product;
-import com.fixforward.product.entity.ProductHistoryReference;
 import com.fixforward.product.exception.ResourceNotFoundException;
 import com.fixforward.product.repository.ProductHistoryReferenceRepository;
 import com.fixforward.product.repository.ProductRepository;
 import com.fixforward.product.service.ProductHistoryReferenceService;
 
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -38,8 +37,8 @@ class ProductRepositoryIntegrationTest {
             "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
 
     @Container
-    static final PostgreSQLContainer<?> POSTGRES =
-            new PostgreSQLContainer<>("postgres:16-alpine")
+    static final PostgreSQLContainer POSTGRES =
+            new PostgreSQLContainer("postgres:16-alpine")
                     .withDatabaseName("fixforward_product_test")
                     .withUsername("product_test_user")
                     .withPassword("product_test_password");
