@@ -230,6 +230,7 @@ Before starting the Product Service container:
 ### Build the application JAR
 
 The current Docker workflow builds the application
+
 ## 8. Automated testing and API verification (K2.14–K2.15)
 
 ### Automated tests
@@ -262,4 +263,4 @@ newman run postman/FixForward-Product-Service.postman_collection.json --environm
 docker build -t fixforward-product-service:local .
 ```
 
-The `.github/workflows/product-service-ci.yml` workflow runs Maven verification (including PostgreSQL Testcontainers tests), builds the Docker image, starts the service against a PostgreSQL service container, and runs the Postman collection through Newman. It runs on pull requests to `main`, pushes to `main`, `feature/**` and `bugfix/**`, and manual dispatch. CI uses synthetic test credentials and builds, but does not publish, the Docker image.
+The `.github/workflows/product-service-ci.yml` workflow runs Maven verification (including PostgreSQL Testcontainers tests), builds the Docker image, starts the service against a PostgreSQL service container, and runs the Postman collection through Newman. It runs on pull requests to `main`, pushes to `main`, `feature/**`, `bugfix/**` and `test/**`, and manual dispatch. CI uses synthetic test credentials and builds, but does not publish, the Docker image.
