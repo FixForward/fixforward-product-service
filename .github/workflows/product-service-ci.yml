@@ -51,7 +51,7 @@ jobs:
           cache: maven
 
       - name: Run unit and PostgreSQL integration tests
-        run: ./mvnw --batch-mode --no-transfer-progress clean verify
+        run: bash ./mvnw --batch-mode --no-transfer-progress clean verify
 
       - name: Build Docker image
         run: docker build --tag fixforward-product-service:${{ github.sha }} .
