@@ -16,6 +16,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import com.fixforward.product.entity.Product;
+import com.fixforward.product.entity.ProductHistoryReference;
 import com.fixforward.product.exception.ResourceNotFoundException;
 import com.fixforward.product.repository.ProductHistoryReferenceRepository;
 import com.fixforward.product.repository.ProductRepository;
