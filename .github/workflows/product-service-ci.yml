@@ -53,7 +53,7 @@ jobs:
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
 
       - name: Build Docker image
-        run: docker build --tag fixforward-product-service:\${{ github.sha }} .
+        run: docker build --tag fixforward-product-service:${{ github.sha }} .
 
       - name: Start Product Service for Postman tests
         run: |
