@@ -1,0 +1,448 @@
+{
+  "info": {
+    "_postman_id": "4b45a45d-83b1-4a90-b58b-7f2a53f24c16",
+    "name": "FixForward Product Service - K2.15 API Tests",
+    "description": "Synthetic K2.15 regression suite. Configure jwtSecret with the Base64 JWT_SECRET used by Product Service. Run requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const secret = pm.environment.get(\"jwtSecret\");",
+          "const customerId = pm.environment.get(\"customerId\") || \"11111111-1111-4111-8111-111111111111\";",
+          "const otherCustomerId = pm.environment.get(\"otherCustomerId\") || \"22222222-2222-4222-8222-222222222222\";",
+          "function b64url(s) { return CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(s)).replace(/=/g, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\"); }",
+          "function token(id, roles) { const h=b64url(JSON.stringify({alg:\"HS256\",typ:\"JWT\"})); const now=Math.floor(Date.now()/1000); const p=b64url(JSON.stringify({sub:\"product-postman@example.invalid\",userId:id,roles:roles,iat:now,exp:now+3600})); const raw=h+\".\"+p; const sig=CryptoJS.HmacSHA256(raw,CryptoJS.enc.Base64.parse(secret)).toString(CryptoJS.enc.Base64).replace(/=/g,\"\").replace(/\\+/g,\"-\").replace(/\\//g,\"_\"); return raw+\".\"+sig; }",
+          "if (secret && !secret.startsWith(\"REPLACE_\")) { pm.environment.set(\"accessToken\",token(customerId,[\"ROLE_CUSTOMER\"])); pm.environment.set(\"otherCustomerToken\",token(otherCustomerId,[\"ROLE_CUSTOMER\"])); pm.environment.set(\"providerToken\",token(customerId,[\"ROLE_PROVIDER\"])); } else { console.warn(\"Set jwtSecret to the Base64-encoded JWT_SECRET used by Product Service.\"); }"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "jwtSecret",
+      "value": "REPLACE_WITH_BASE64_ENCODED_32_BYTE_SECRET"
+    },
+    {
+      "key": "customerId",
+      "value": "11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "key": "otherCustomerId",
+      "value": "22222222-2222-4222-8222-222222222222"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "otherCustomerToken",
+      "value": ""
+    },
+    {
+      "key": "providerToken",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "serialNumber",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"health returns 200\",()=>pm.response.to.have.status(200)); pm.test(\"service is UP\",()=>pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Registration",
+      "item": [
+        {
+          "name": "Register Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test Product\",\n  \"description\": \"Synthetic Postman product\",\n  \"serialNumber\": \"{{serialNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"serialNumber\",\"FF-POSTMAN-\"+Date.now()+\"-\"+Math.floor(Math.random()*100000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"registration returns 201\",()=>pm.response.to.have.status(201)); const b=pm.response.json(); pm.test(\"product id is returned\",()=>pm.expect(b.id).to.be.a(\"string\")); pm.environment.set(\"productId\",b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Duplicate Serial Number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate Product\",\n  \"serialNumber\": \"{{serialNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"duplicate serial returns 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Missing Required Fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Missing name and serial number\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"invalid registration returns 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Product and Passport",
+      "item": [
+        {
+          "name": "Get Owned Product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"owned product returns 200\",()=>pm.response.to.have.status(200)); pm.test(\"product id matches\",()=>pm.expect(pm.response.json().id).to.eql(pm.environment.get(\"productId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Owned Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Updated Product\",\n  \"description\": \"Updated by Postman\",\n  \"serialNumber\": \"{{serialNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"update returns 200\",()=>pm.response.to.have.status(200)); pm.test(\"updated name is returned\",()=>pm.expect(pm.response.json().name).to.eql(\"Postman Updated Product\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Product Passport",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}/passport"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"passport returns 200\",()=>pm.response.to.have.status(200)); pm.test(\"passport contains product and history\",()=>{const b=pm.response.json();pm.expect(b.product).to.exist;pm.expect(b.historyReferences).to.be.an(\"array\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Product History",
+      "item": [
+        {
+          "name": "Add Repair History Reference",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productId}}/history",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"historyType\": \"REPAIR\",\n  \"referenceId\": \"33333333-3333-4333-8333-333333333333\",\n  \"sourceService\": \"fixforward-repair-request-service\",\n  \"description\": \"Synthetic repair history\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"history reference returns 201\",()=>pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Product History References",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"history returns 200\",()=>pm.response.to.have.status(200)); pm.test(\"history contains at least one reference\",()=>pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Security and Negative Cases",
+      "item": [
+        {
+          "name": "Reject Unknown Product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/99999999-9999-4999-8999-999999999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"unknown product returns 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Missing Authentication",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"unauthenticated request returns 401\",()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Provider Role",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{providerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"provider role returns 403\",()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prevent Cross-Customer Access",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherCustomerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"another customer receives 404\",()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
