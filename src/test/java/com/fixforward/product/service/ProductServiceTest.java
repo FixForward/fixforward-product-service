@@ -372,4 +372,26 @@ class ProductServiceTest {
         verify(historyReferenceService)
                 .getHistoryReferences(productId, customerId);
     }
+    @Test
+    void listsOnlyProductsReturnedForAuthenticatedCustomerInRepositoryOrder() {
+        Product first = new Product();
+        first.setName("Laptop");
+        first.setSerialNumber("FF-LAPTOP-01");
+        first.setCustomerId(customerId);
+        Product second = new Product();
+        second.setName("Refrigerator");
+        second.setSerialNumber("FF-FRIDGE-02");
+        second.setCustomerId(customerId);
+
+        when(productRepository.findAllByCustomerIdOrderByCreatedAtDesc(customerId))
+                .thenReturn(List.of(first, second));
+
+        List<ProductResponse> response = productService.getProductsForCustomer(customerId);
+
+        assertEquals(2, response.size());
+        assertEquals("Laptop", response.get(0).getName());
+        assertEquals("Refrigerator", response.get(1).getName());
+        verify(productRepository).findAllByCustomerIdOrderByCreatedAtDesc(customerId);
+    }
+
 }
