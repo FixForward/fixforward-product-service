@@ -37,7 +37,8 @@ jobs:
       DB_URL: jdbc:postgresql://localhost:5432/fixforward_product_db
       DB_USERNAME: product_service_user
       DB_PASSWORD: product_service_ci_password
-      JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\n      JWT_LEGACY_HS256_ENABLED: 'true'
+      JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      JWT_LEGACY_HS256_ENABLED: 'true'
 
     steps:
       - name: Checkout
@@ -84,8 +85,8 @@ jobs:
 
       - name: Run Product Service Postman collection
         run: |
-          newman run postman/FixForward-Product-Service.postman_collection.json \
-            --environment postman/FixForward-Product-Service.postman_environment.json \
-            --env-var "baseUrl=http://localhost:8082" \
-            --env-var "jwtSecret=$JWT_SECRET" \
+          newman run postman/FixForward-Product-Service.postman_collection.json \\
+            --environment postman/FixForward-Product-Service.postman_environment.json \\
+            --env-var "baseUrl=http://localhost:8082" \\
+            --env-var "jwtSecret=$JWT_SECRET" \\
             --reporters cli
