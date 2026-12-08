@@ -13,12 +13,10 @@ import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import com.nimbusds.jwt.SignedJWT;
 
 import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Production customer tokens are RS256 and are verified using Identity JWKS.
@@ -27,9 +25,6 @@ import java.util.regex.Pattern;
  */
 @Configuration
 public class JwtConfig {
-    private static final Pattern ALG_PATTERN =
-            Pattern.compile("\\\"alg\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"");
-
     @Bean
     public JwtDecoder jwtDecoder(
             @Value("${fixforward.jwt.jwk-set-uri}") String jwkSetUri,
@@ -71,10 +66,7 @@ public class JwtConfig {
             try {
                 String[] parts = token.split("\\.");
                 if (parts.length != 3) throw new JwtException("Malformed JWT");
-                String header = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8);
-                Matcher matcher = ALG_PATTERN.matcher(header);
-                if (!matcher.find()) throw new JwtException("JWT header has no algorithm");
-                String algorithm = matcher.group(1);
+                String algorithm = SignedJWT.parse(token).getHeader().getAlgorithm().getName();
                 if ("RS256".equals(algorithm)) return rs256.decode(token);
                 if ("HS256".equals(algorithm) && legacy != null) return legacy.decode(token);
                 throw new JwtException("Unsupported JWT signing algorithm");
