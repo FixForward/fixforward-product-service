@@ -86,8 +86,9 @@ jobs:
 
       - name: Run Product Service Postman collection
         run: |
-          newman run postman/FixForward-Product-Service.postman_collection.json \\
-            --environment postman/FixForward-Product-Service.postman_environment.json \\
-            --env-var "baseUrl=http://localhost:8082" \\
-            --env-var "jwtSecret=$JWT_SECRET" \\
+          jq --arg jwtSecret "$JWT_SECRET" '.values |= map(if .key == "jwtSecret" then .value = $jwtSecret else . end)' \
+            postman/FixForward-Product-Service.postman_environment.json > /tmp/product-service-ci.postman_environment.json
+          newman run postman/FixForward-Product-Service.postman_collection.json \
+            --environment /tmp/product-service-ci.postman_environment.json \
+            --env-var "baseUrl=http://localhost:8082" \
             --reporters cli
