@@ -8,6 +8,7 @@ on:
       - main
       - "feature/**"
       - "bugfix/**"
+      - "fix/**"
       - "test/**"
   workflow_dispatch:
 
@@ -38,6 +39,7 @@ jobs:
       DB_USERNAME: product_service_user
       DB_PASSWORD: product_service_ci_password
       JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      JWT_LEGACY_HS256_ENABLED: 'true'
 
     steps:
       - name: Checkout
@@ -84,8 +86,9 @@ jobs:
 
       - name: Run Product Service Postman collection
         run: |
+          jq --arg jwtSecret "$JWT_SECRET" '.values |= map(if .key == "jwtSecret" then .value = $jwtSecret else . end)' \
+            postman/FixForward-Product-Service.postman_environment.json > /tmp/product-service-ci.postman_environment.json
           newman run postman/FixForward-Product-Service.postman_collection.json \
-            --environment postman/FixForward-Product-Service.postman_environment.json \
+            --environment /tmp/product-service-ci.postman_environment.json \
             --env-var "baseUrl=http://localhost:8082" \
-            --env-var "jwtSecret=$JWT_SECRET" \
             --reporters cli
