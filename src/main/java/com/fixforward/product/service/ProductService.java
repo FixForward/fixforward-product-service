@@ -170,6 +170,12 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public List<ProductResponse> getProductsForCustomer(UUID customerId) {
+        return productRepository.findAllByCustomerIdOrderByCreatedAtDesc(customerId)
+                .stream().map(this::mapToResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
     public ProductResponse getProductById(
             UUID productId,
             UUID customerId) {

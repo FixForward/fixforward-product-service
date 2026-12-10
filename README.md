@@ -62,6 +62,7 @@ Base path: `/api/products`. All product resources require a valid customer JWT. 
 | Method | Endpoint | Purpose |
 |---|---|---|
 | POST | `/api/products` | Register a product |
+| GET | `/api/products` | List products owned by the authenticated customer, newest first |
 | GET | `/api/products/{productId}` | Retrieve an owned product |
 | PUT | `/api/products/{productId}` | Update an owned product |
 | GET | `/api/products/{productId}/passport` | Retrieve product details and history references |
@@ -81,7 +82,8 @@ History records store a type, reference UUID, source service and optional descri
 ### Ownership and access control
 
 - Only tokens with the `ROLE_CUSTOMER` authority can access product endpoints.
-- The authenticated `userId` claim is used for every product lookup and update.
+- The authenticated `userId` claim is used for every product list, lookup and update.
+- `GET /api/products` returns only records belonging to the authenticated customer; the client cannot provide a customer ID or broaden the query.
 - Product, passport and history operations use customer-scoped repository lookups; another customer's product is returned as not found.
 - Validation failures return HTTP 400, missing resources return HTTP 404, and unexpected server failures return a generic HTTP 500 response.
 

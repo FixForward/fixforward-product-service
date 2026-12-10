@@ -69,6 +69,13 @@ public class ProductController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping
+    public ResponseEntity<List<ProductResponse>> getCustomerProducts(
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID customerId = getCustomerId(jwt);
+        return ResponseEntity.ok(productService.getProductsForCustomer(customerId));
+    }
+
     @GetMapping("/{productId}")
     public ResponseEntity<ProductResponse> getProductById(
             @PathVariable UUID productId,
