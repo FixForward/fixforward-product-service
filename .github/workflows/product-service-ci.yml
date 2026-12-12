@@ -45,15 +45,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Set up Java 21 and Maven cache
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
 
+      # GitHub's Ubuntu runner already provides Maven. Using it avoids an
+      # unnecessary wrapper download from Maven Central before tests can start.
+      - name: Verify Maven installation
+        run: |
+          command -v mvn
+          mvn --version
+
       - name: Run unit and PostgreSQL integration tests
-        run: bash ./mvnw --batch-mode --no-transfer-progress clean verify
+        run: mvn --batch-mode --no-transfer-progress clean verify
 
       - name: Build Docker image
         run: docker build --tag fixforward-product-service:${{ github.sha }} .
