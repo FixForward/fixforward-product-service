@@ -124,3 +124,8 @@ The supplied `docker-compose.yml` expects the existing external network `fixforw
 ## GitHub Actions CI
 
 `.github/workflows/product-service-ci.yml` runs on pull requests to `main`, pushes to `main`, `feature/**`, `bugfix/**`, `fix/**` and `test/**`, and manual dispatch. It runs Maven unit and PostgreSQL integration tests, builds the Docker image, validates Docker Compose, starts the service and executes the Postman collection through Newman. CI uses synthetic credentials and does not publish or deploy an image.
+
+
+## Internal provider product snapshot (R9)
+
+Matching Service may call `GET /internal/v1/products/{productId}/provider-snapshot` using an Identity-issued machine token with `SCOPE_matching.read`. The response includes product name/description, category, brand/model and warranty dates/provider/status. It deliberately excludes customer identity and serial number. The caller must first confirm that the provider is a persisted eligible candidate for the repair request. Enable the internal resource server and configure the Identity JWKS URI, issuer and `fixforward-internal-services` audience in deployed environments.
