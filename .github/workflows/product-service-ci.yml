@@ -71,16 +71,27 @@ jobs:
           docker compose config --quiet
           rm .env
 
-      - name: Start Product Service for Postman tests
+      - name: Start Product Service container for Postman tests
+        shell: bash
         run: |
-          nohup java -jar target/fixforward-product-service-0.0.1-SNAPSHOT.jar > /tmp/product-service.log 2>&1 &
+          set -euo pipefail
+          image=fixforward-product-service:${{ github.sha }}
+          uid="$(docker run --rm --entrypoint id "$image" -u)"
+          test "$uid" != "0"
+          docker run --detach --name product-service-ci --network host \
+            --env DB_URL=jdbc:postgresql://127.0.0.1:5432/fixforward_product_db \
+            --env DB_USERNAME=product_service_user \
+            --env DB_PASSWORD=product_service_ci_password \
+            --env JWT_SECRET="$JWT_SECRET" \
+            --env JWT_LEGACY_HS256_ENABLED=true \
+            "$image"
           for attempt in {1..60}; do
-            if curl --silent --fail http://localhost:8082/actuator/health; then
+            if curl --silent --fail http://127.0.0.1:8082/actuator/health >/dev/null; then
               exit 0
             fi
             sleep 2
           done
-          cat /tmp/product-service.log
+          docker logs product-service-ci || true
           exit 1
 
       - name: Set up Node.js
@@ -99,3 +110,7 @@ jobs:
             --environment /tmp/product-service-ci.postman_environment.json \
             --env-var "baseUrl=http://localhost:8082" \
             --reporters cli
+
+      - name: Stop Product Service container
+        if: always()
+        run: docker rm -f product-service-ci >/dev/null 2>&1 || true
