@@ -42,6 +42,7 @@ public class ServiceClientSecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/internal/v1/products/*/provider-snapshot").hasAuthority("SCOPE_matching.read")
                 .requestMatchers("/internal/v1/products/*/history").hasAuthority("SCOPE_product.history.write")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(authentication)));
