@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fixforward.product.dto.ProductHistoryReferenceResponse;
 import com.fixforward.product.dto.ProductPassportResponse;
+import com.fixforward.product.dto.ProductProviderSnapshotResponse;
 import com.fixforward.product.dto.ProductRegistrationRequest;
 import com.fixforward.product.dto.ProductResponse;
 import com.fixforward.product.dto.ProductUpdateRequest;
@@ -211,6 +212,28 @@ public class ProductService {
         passport.setHistoryReferences(historyReferences);
 
         return passport;
+    }
+
+    @Transactional(readOnly = true)
+    public ProductProviderSnapshotResponse getProviderSnapshot(UUID productId) {
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        ProductModel model = product.getModel();
+        String brandName = model == null || model.getBrand() == null ? null : model.getBrand().getName();
+        return new ProductProviderSnapshotResponse(
+                product.getId(),
+                product.getName(),
+                product.getDescription(),
+                product.getCategory() == null ? null : product.getCategory().getId(),
+                product.getCategory() == null ? null : product.getCategory().getName(),
+                model == null ? null : model.getId(),
+                model == null ? null : model.getName(),
+                model == null ? null : model.getModelNumber(),
+                brandName,
+                product.getWarrantyStartDate(),
+                product.getWarrantyEndDate(),
+                product.getWarrantyProvider(),
+                product.getWarrantyStatus());
     }
 
     private void validateWarrantyDates(
