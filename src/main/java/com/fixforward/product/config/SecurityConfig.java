@@ -23,6 +23,7 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/api/products/**")
                     .hasAuthority("ROLE_CUSTOMER")
+                .requestMatchers("/internal/v1/**").denyAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt
