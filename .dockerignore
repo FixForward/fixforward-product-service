@@ -1,29 +1,8 @@
-
-# Git
 .git
 .github
-
-# Environment files and secrets
 .env
 .env.*
 !.env.example
-
-# Maven wrapper binary
-.mvn/wrapper/maven-wrapper.jar
-
-# IDE files
-.idea/
-.vscode/
-*.iml
-
-# Logs
+target/
+node_modules/
 *.log
-logs/
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Temporary files
-*.tmp
-*.bak
