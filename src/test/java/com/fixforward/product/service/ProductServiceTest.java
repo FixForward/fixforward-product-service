@@ -373,6 +373,21 @@ class ProductServiceTest {
                 .getHistoryReferences(productId, customerId);
     }
     @Test
+    void getProductPassportForAnotherCustomerThrowsBeforeLoadingHistory() {
+        UUID productId = UUID.randomUUID();
+
+        when(productRepository.findByIdAndCustomerId(productId, customerId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> productService.getProductPassport(productId, customerId));
+
+        verify(historyReferenceService, never())
+                .getHistoryReferences(any(UUID.class), any(UUID.class));
+    }
+
+    @Test
     void listsOnlyProductsReturnedForAuthenticatedCustomerInRepositoryOrder() {
         Product first = new Product();
         first.setName("Laptop");
